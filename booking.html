@@ -59,6 +59,10 @@
         <div class="step-title"><span class="n">1</span><h2>Choose your set</h2></div>
         <div class="chips" id="groupChips" role="group" aria-label="Lash style"></div>
         <div class="opt-list" id="optList"></div>
+        <div id="addonBox" class="hidden" style="margin-top:1.4rem">
+          <h3 style="font-size:1.3rem;margin-bottom:.6rem">Remove old lashes first?</h3>
+          <div class="opt-list" id="addonList"></div>
+        </div>
       </div>
 
       <div class="step">
@@ -95,6 +99,7 @@
       <h3>Your booking</h3>
       <dl>
         <dt>Set</dt><dd id="sumSet">—</dd>
+        <dt id="sumAddK" class="hidden">Removal</dt><dd id="sumAdd" class="hidden"></dd>
         <dt>Day</dt><dd id="sumDate">—</dd>
         <dt>Time</dt><dd id="sumTime">—</dd>
         <dt class="total">Price</dt><dd class="total" id="sumPrice">—</dd>

@@ -1,6 +1,6 @@
 import { initStore, slotId, localDate } from "./store.js";
 import { SLOT_TIMES, OPEN_WEEKDAYS, DEFAULT_CLOSED_TIMES, SESSION_MINUTES } from "./config.js";
-import { SERVICE_GROUPS, ALL_SERVICES, serviceById, rand } from "./services-data.js";
+import { SERVICE_GROUPS, ALL_SERVICES, serviceById, rand, REMOVALS, combine } from "./services-data.js";
 import { MSG, waLink, prettyDate, toIntl, isValidPhone } from "./whatsapp.js";
 
 const $ = (id) => document.getElementById(id);
@@ -299,6 +299,8 @@ function addAppointment() {
     <div class="field"><label for="aName">Client name</label><input id="aName" autocomplete="off"></div>
     <div class="field"><label for="aPhone">Client WhatsApp number</label><input id="aPhone" type="tel" inputmode="tel" placeholder="e.g. 083 123 4567"></div>
     <div class="field"><label for="aSet">Set</label><select id="aSet">${opts}</select></div>
+    <div class="field"><label for="aAdd">Removal first?</label><select id="aAdd"><option value="">No removal</option>${REMOVALS
+      .map((r) => `<option value="${r.id}">${esc(r.name)} — + ${rand(r.price)}</option>`).join("")}</select></div>
     <div class="field"><label for="aDate">Date</label><input type="date" id="aDate" value="${todayStr()}"></div>
     <label>Time</label>
     <p class="small muted" id="aDayNote" style="margin:0"></p>
@@ -361,8 +363,8 @@ function addAppointment() {
           if (other) return err(`${time} overlaps ${other.name}'s appointment at ${other.time}. Choose another time.`);
         }
         const b = {
-          name, phone: toIntl(phone), phoneDisplay: phone, serviceId: svc.id, serviceName: svc.name, group: svc.group,
-          price: svc.price, date, time, notes: q("#aNotes").value.trim().slice(0, 500),
+          name, phone: toIntl(phone), phoneDisplay: phone, serviceId: svc.id, group: svc.group,
+          ...combine(svc, svc.group === "other" ? null : serviceById(q("#aAdd").value)), date, time, notes: q("#aNotes").value.trim().slice(0, 500),
           status: "confirmed", addedBy: "tive", createdAt: Date.now(), confirmedAt: Date.now(), holds
         };
         const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -633,7 +635,7 @@ function renderMoney() {
     return Object.values(m).sort((a, b) => b.v - a.v);
   };
   const gname = (b) => (SERVICE_GROUPS.find((g) => g.id === (b.group || String(b.serviceId).split("-")[0])) || { name: "Other" }).name;
-  $("bySet").innerHTML = bars(group((b) => b.serviceName));
+  $("bySet").innerHTML = bars(group((b) => b.baseServiceName || b.serviceName));
   $("byStyle").innerHTML = bars(group(gname));
 
   const cancelled = S.bookings.filter((b) => inR(b, r) && b.status === "cancelled");

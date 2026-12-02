@@ -1,5 +1,5 @@
 import { initStore, slotId, localDate } from "./store.js";
-import { SERVICE_GROUPS, serviceById, rand } from "./services-data.js";
+import { SERVICE_GROUPS, serviceById, rand, REMOVALS, combine } from "./services-data.js";
 import { OPEN_WEEKDAYS, SLOT_TIMES, DAYS_VISIBLE, SALON, DEFAULT_CLOSED_TIMES } from "./config.js";
 import { MSG, waLink, toIntl, isValidPhone, prettyDate, autoNotifyTive, arriveBy } from "./whatsapp.js";
 
@@ -8,7 +8,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MAX_PAGES = 8; // how far ahead clients can book (8 x 7 days)
 
-const state = { group: null, serviceId: null, page: 0, date: null, time: null, slots: {}, busy: false };
+const state = { group: null, serviceId: null, addon: null, page: 0, date: null, time: null, slots: {}, busy: false };
 let store;
 
 {
@@ -36,6 +36,7 @@ function renderGroups() {
     b.addEventListener("click", () => {
       state.group = b.dataset.g;
       state.serviceId = null;
+      state.addon = null;
       renderGroups();
       updateSummary();
     })
@@ -54,7 +55,29 @@ function renderGroups() {
       updateSummary();
     })
   );
+
+  // Removal add-on: offered with any lash set (not when the booking IS a removal)
+  const showAddon = state.group !== "other";
+  $("addonBox").classList.toggle("hidden", !showAddon);
+  if (!showAddon) return;
+  const choices = [{ id: "", name: "No removal needed", price: 0 }, ...REMOVALS];
+  $("addonList").innerHTML = choices
+    .map((r) => {
+      const sel = (state.addon || "") === r.id;
+      return `<button class="opt ${sel ? "selected" : ""}" data-a="${r.id}" aria-pressed="${sel}">
+        <span>${r.id ? "Yes — " + esc(r.name.replace(/^Lash removal \(|\)$/g, "")) : esc(r.name)}</span>
+        <span class="amt">${r.price ? "+ " + rand(r.price) : ""}</span></button>`;
+    })
+    .join("");
+  $("addonList").querySelectorAll(".opt").forEach((b) =>
+    b.addEventListener("click", () => {
+      state.addon = b.dataset.a || null;
+      renderGroups();
+      updateSummary();
+    })
+  );
 }
+const currentAddon = () => (state.group !== "other" && state.addon ? serviceById(state.addon) : null);
 
 /* ---------------- Step 2: calendar ---------------- */
 function today0() {
@@ -181,7 +204,12 @@ function updateSummary() {
     ? new Date(state.date + "T00:00:00").toLocaleDateString("en-ZA", { weekday: "short", day: "numeric", month: "short" })
     : "—";
   $("sumTime").textContent = state.time || "—";
-  $("sumPrice").textContent = s ? rand(s.price) : "—";
+  const add = currentAddon();
+  $("sumAddK").classList.toggle("hidden", !add);
+  $("sumAdd").classList.toggle("hidden", !add);
+  const addLabel = add ? add.name.replace(/^Lash removal \((.*)\)$/, "$1") : "";
+  $("sumAdd").textContent = add ? `${addLabel.charAt(0).toUpperCase() + addLabel.slice(1)} · ${rand(add.price)}` : "";
+  $("sumPrice").textContent = s ? rand(s.price + (add ? add.price : 0)) : "—";
   const ready = s && state.date && state.time && $("name").value.trim() && $("phone").value.trim();
   $("submitBtn").disabled = !ready || state.busy;
   if (ready) $("formError").textContent = "";
@@ -200,9 +228,8 @@ async function submit() {
     phone: toIntl(phone),
     phoneDisplay: phone,
     serviceId: s.id,
-    serviceName: s.name,
     group: s.group,
-    price: s.price,
+    ...combine(s, currentAddon()),
     date: state.date,
     time: state.time,
     notes: $("notes").value.trim().slice(0, 500)

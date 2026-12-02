@@ -55,6 +55,20 @@ export function serviceById(id) {
   return ALL_SERVICES.find((s) => s.id === id) || null;
 }
 
+export const REMOVALS = SERVICE_GROUPS.find((g) => g.id === "other").items;
+
+/** Combine a lash set with an optional removal into one booking label + price. */
+export function combine(set, removal) {
+  return {
+    serviceName: removal ? `${removal.name} + ${set.name}` : set.name,
+    baseServiceName: set.name,
+    addOnId: removal ? removal.id : null,
+    addOnName: removal ? removal.name : null,
+    addOnPrice: removal ? removal.price : 0,
+    price: set.price + (removal ? removal.price : 0)
+  };
+}
+
 export function rand(n) {
   return "R" + Number(n || 0).toLocaleString("en-ZA", { maximumFractionDigits: 0 }).replace(/,/g, " ");
 }
