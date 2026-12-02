@@ -10,14 +10,14 @@ export const SALON = {
   phoneDisplay: "083 275 9684",
   address: "1422 Emagadeni (Ignationz Carwash & Shisanyama)",
   instagram: "beautyplug_by_tivetonkhe",
-  arriveEarlyMinutes: 30
+  arriveEarlyMinutes: 10
 };
 
 /* Opening days: 0 = Sunday ... 6 = Saturday. Currently Monday–Saturday. */
 export const OPEN_WEEKDAYS = [1, 2, 3, 4, 5, 6];
 
-/* Hourly sessions, 08:00 to 17:00 (last session starts at 16:00). */
-export const SLOT_TIMES = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00"];
+/* Appointment start times. 13:00 is listed but closed by default (below). */
+export const SLOT_TIMES = ["08:00", "09:30", "11:00", "12:00", "13:00", "14:00", "15:30", "17:00"];
 
 /* Times that are CLOSED unless Tive opens them for a specific day from her
    dashboard (Time off tab). 13:00 = school run. */

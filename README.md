@@ -20,7 +20,7 @@ the Money page.
 2. **Tive accepts** in the dashboard. The slot shows as **Booked** to everyone,
    and WhatsApp opens with the confirmation for the client already typed out:
    *"You have been booked for your lash appointment with Beauty Plug… Set… Date…
-   Time… Please arrive 30 minutes prior."* She taps send.
+   Time… Please arrive 10 minutes prior."* She taps send.
 3. **Emergency?** From *Upcoming* Tive can:
    - **Move:** pick a new free date and time. That slot is held, and WhatsApp opens
      asking the client whether the new time suits them. If the client says yes, Tive taps
@@ -51,11 +51,11 @@ recognise.
 ---
 
 ## Settings to check (`js/config.js`)
-- Monday to Saturday, hourly sessions from 08:00 (the last one starts at 16:00 and ends at 17:00).
+- Monday to Saturday. Appointment times: 08:00, 09:30, 11:00, 12:00, 14:00, 15:30, 17:00.
 - 13:00 is closed by default for the school run. Tive opens it for a specific day under
   Dashboard → Time off → "School run slot". If a booking for an opened 13:00 is declined or
   cancelled, the slot goes back to open.
-- WhatsApp number, address, and the "arrive 30 minutes early" rule.
+- WhatsApp number, address, and the "arrive 10 minutes early" rule.
 - Prices are in `js/services-data.js`.
 
 ---
@@ -101,7 +101,7 @@ service cloud.firestore {
     // Client details: anyone may create a pending booking for a slot they
     // are claiming in the same step; only Tive can read or change them.
     match /bookings/{id} {
-      allow create: if request.resource.data.status == 'pending' &&
+      allow create: if isTive() || request.resource.data.status == 'pending' &&
         existsAfter(/databases/$(database)/documents/slots/$(request.resource.data.date + '_' + request.resource.data.time));
       allow read, update, delete: if isTive();
     }

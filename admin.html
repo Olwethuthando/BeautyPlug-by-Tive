@@ -54,6 +54,7 @@
     <div class="admin-top">
       <div><span class="eyebrow">Beauty Plug</span><h1>Tive's dashboard</h1></div>
       <div class="btn-row">
+        <button class="btn btn-rose btn-sm" id="addBtn">+ Add appointment</button>
         <button class="btn btn-ghost btn-sm" id="refreshBtn">Refresh</button>
         <button class="btn btn-ghost btn-sm" id="resetBtn" hidden>Clear preview data</button>
         <button class="btn btn-primary btn-sm" id="logoutBtn">Log out</button>
@@ -110,7 +111,7 @@
 
     <section data-panel="timeoff" class="hidden">
       <div class="panel">
-        <h3>School run slot (13:00)</h3>
+        <h3>Extra 13:00 slot</h3>
         <p class="muted" style="margin-top:-.3rem">13:00 is closed every day for the school run. On days you're free, open it here so clients can book it.</p>
         <form id="openForm" class="form-grid">
           <div class="field"><label for="openDate">Date</label><input type="date" id="openDate" required></div>

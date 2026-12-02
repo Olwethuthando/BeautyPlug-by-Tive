@@ -1,7 +1,7 @@
 import { initStore, slotId, localDate } from "./store.js";
 import { SLOT_TIMES, OPEN_WEEKDAYS, DEFAULT_CLOSED_TIMES } from "./config.js";
-import { SERVICE_GROUPS, rand } from "./services-data.js";
-import { MSG, waLink, prettyDate } from "./whatsapp.js";
+import { SERVICE_GROUPS, ALL_SERVICES, serviceById, rand } from "./services-data.js";
+import { MSG, waLink, prettyDate, toIntl, isValidPhone } from "./whatsapp.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -16,6 +16,7 @@ const S = { bookings: [], blocks: [], opened: [], tab: "requests", period: "week
   $("loginForm").addEventListener("submit", login);
   $("logoutBtn").addEventListener("click", () => store.signOut());
   $("refreshBtn").addEventListener("click", load);
+  $("addBtn").addEventListener("click", addAppointment);
   $("resetBtn").addEventListener("click", resetPreview);
   $("blockForm").addEventListener("submit", addBlock);
   $("openForm").addEventListener("submit", openTime);
@@ -129,7 +130,7 @@ async function save(ops, okMsg) {
 }
 
 function card(b, actions, extra = "") {
-  const sample = b.sample ? ' <span class="pill sample">sample</span>' : "";
+  const sample = (b.sample ? ' <span class="pill sample">sample</span>' : "") + (b.addedBy === "tive" ? ' <span class="pill">added by you</span>' : "");
   return `<div class="req ${esc(b.status)}">
     <div>
       <h4>${esc(b.name)}${sample}</h4>
@@ -280,6 +281,87 @@ function renderOpened() {
       save([{ kind: "slot", date, time, state: null }], `${time} closed again on ${shortDate(date)}.`);
     })
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Tive adds an appointment herself — confirmed straight away          */
+/* ------------------------------------------------------------------ */
+function addAppointment() {
+  let pickTime = null;
+  const opts = SERVICE_GROUPS.map((g) => `<optgroup label="${esc(g.name)}">${g.items
+    .map((i) => `<option value="${i.id}">${esc(i.name)} — ${rand(i.price)}</option>`).join("")}</optgroup>`).join("");
+  modal(`<h3>Add an appointment</h3>
+    <p class="muted small">For bookings made by phone, WhatsApp or walk-in. It's confirmed straight away and the client gets a WhatsApp confirmation.</p>
+    <div class="field"><label for="aName">Client name</label><input id="aName" autocomplete="off"></div>
+    <div class="field"><label for="aPhone">Client WhatsApp number</label><input id="aPhone" type="tel" inputmode="tel" placeholder="e.g. 083 123 4567"></div>
+    <div class="field"><label for="aSet">Set</label><select id="aSet">${opts}</select></div>
+    <div class="field"><label for="aDate">Date</label><input type="date" id="aDate" value="${todayStr()}"></div>
+    <label>Time</label>
+    <p class="small muted" id="aDayNote" style="margin:0"></p>
+    <div class="mini-slots" id="aSlots"></div>
+    <div class="field"><label for="aOther">Or another time</label><input type="time" id="aOther" step="900"></div>
+    <div class="field"><label for="aNotes">Notes (optional)</label><input id="aNotes"></div>
+    <p class="form-error" id="aErr"></p>
+    <div class="btn-row"><button class="btn btn-rose" id="aSave">Add &amp; send WhatsApp</button><button class="btn btn-ghost" data-close>Cancel</button></div>`,
+    (m) => {
+      const q = (sel) => m.querySelector(sel);
+      const loadDay = async () => {
+        const date = q("#aDate").value;
+        pickTime = null;
+        if (!date) return;
+        const dow = new Date(date + "T00:00:00").getDay();
+        q("#aDayNote").textContent = OPEN_WEEKDAYS.includes(dow) ? "" : "Heads up: the studio is normally closed this day.";
+        const st = await store.getSlotStates(date, date);
+        q("#aSlots").innerHTML = SLOT_TIMES.map((t) => {
+          const raw = st[slotId(date, t)];
+          const s = raw === "open" ? null : raw;
+          const usuallyClosed = !raw && DEFAULT_CLOSED_TIMES.includes(t);
+          return `<button class="slot" data-t="${t}" ${s ? "disabled" : ""}>${t}${s ? `<small>${s === "blocked" ? "Blocked" : s === "pending" ? "Pending" : "Booked"}</small>` : usuallyClosed ? "<small>Usually closed</small>" : ""}</button>`;
+        }).join("");
+        m.querySelectorAll("#aSlots .slot:not([disabled])").forEach((el) =>
+          el.addEventListener("click", () => {
+            pickTime = el.dataset.t;
+            q("#aOther").value = "";
+            m.querySelectorAll("#aSlots .slot").forEach((x) => x.classList.toggle("selected", x === el));
+          }));
+      };
+      q("#aDate").addEventListener("change", loadDay);
+      q("#aOther").addEventListener("input", () => {
+        if (q("#aOther").value) {
+          pickTime = null;
+          m.querySelectorAll("#aSlots .slot").forEach((x) => x.classList.remove("selected"));
+        }
+      });
+      loadDay();
+      q("#aSave").addEventListener("click", async () => {
+        const name = q("#aName").value.trim();
+        const phone = q("#aPhone").value.trim();
+        const svc = serviceById(q("#aSet").value);
+        const date = q("#aDate").value;
+        const time = pickTime || q("#aOther").value;
+        const err = (t) => (q("#aErr").textContent = t);
+        if (name.length < 2) return err("Please enter the client's name.");
+        if (!isValidPhone(phone)) return err("Please enter a valid WhatsApp number, e.g. 083 123 4567.");
+        if (!date || !time) return err("Please choose a date and a time.");
+        const st = (await store.getSlotStates(date, date))[slotId(date, time)];
+        if (st && st !== "open") return err("That time is already " + (st === "blocked" ? "blocked" : "booked") + ". Choose another.");
+        const b = {
+          name, phone: toIntl(phone), phoneDisplay: phone, serviceId: svc.id, serviceName: svc.name, group: svc.group,
+          price: svc.price, date, time, notes: q("#aNotes").value.trim().slice(0, 500),
+          status: "confirmed", addedBy: "tive", createdAt: Date.now(), confirmedAt: Date.now()
+        };
+        const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        closeModal();
+        const ok = await save([
+          { kind: "booking", id, data: b },
+          { kind: "slot", date, time, state: "taken" }
+        ], "Appointment added.");
+        if (ok) {
+          showTab(isPast(b) ? "past" : "upcoming");
+          waModal("Send the confirmation to " + name, b.phone, MSG.confirmed(b));
+        }
+      });
+    });
 }
 
 /* ------------------------------------------------------------------ */

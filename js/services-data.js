@@ -5,7 +5,7 @@ export const SERVICE_GROUPS = [
   {
     id: "classic",
     name: "Classic",
-    image: "assets/images/classic-1.jpg",
+    image: "assets/images/classic-2.jpg",
     blurb: "One extension on each natural lash. Neat, defined and natural — the everyday set.",
     items: [
       { id: "classic-full", name: "Classic full set", price: 300 },
@@ -16,7 +16,7 @@ export const SERVICE_GROUPS = [
   {
     id: "hybrid",
     name: "Hybrid",
-    image: "assets/images/hybrid-1.jpg",
+    image: "assets/images/classic-1.jpg",
     blurb: "Classic and volume lashes mixed for soft texture — fuller than classic, still wispy.",
     items: [
       { id: "hybrid-full", name: "Hybrid full set", price: 350 },
@@ -27,7 +27,7 @@ export const SERVICE_GROUPS = [
   {
     id: "volume",
     name: "Volume",
-    image: "assets/images/cateye-2.jpg",
+    image: "assets/images/volume-1.jpg",
     blurb: "Lightweight fans on each lash for a full, fluffy, dramatic look.",
     items: [
       { id: "volume-full", name: "Volume full set", price: 400 },
