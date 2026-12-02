@@ -16,12 +16,12 @@
    ========================================================================== */
 
 export const FIREBASE_CONFIG = {
-  apiKey: "PASTE_API_KEY_HERE",
-  authDomain: "PASTE_AUTH_DOMAIN_HERE",
-  projectId: "PASTE_PROJECT_ID_HERE",
-  storageBucket: "PASTE_STORAGE_BUCKET_HERE",
-  messagingSenderId: "PASTE_SENDER_ID_HERE",
-  appId: "PASTE_APP_ID_HERE"
+  apiKey: "AIzaSyA5j2wXEx73Ds9WBrYWVvYkKguFgS9ja9o",
+  authDomain: "beauty-plug-ce9e9.firebaseapp.com",
+  projectId: "beauty-plug-ce9e9",
+  storageBucket: "beauty-plug-ce9e9.firebasestorage.app",
+  messagingSenderId: "759686000510",
+  appId: "1:759686000510:web:7d2041596ae7700d224d2f"
 };
 
 /* The one email address allowed into the dashboard (Tive's login). */
