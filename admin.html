@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tive's Dashboard — Beauty Plug</title>
+<meta name="description" content="Beauty Plug booking dashboard." />
+<meta name="theme-color" content="#1d1517" />
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="admin">
+<div class="preview-bar hidden" id="previewBar">Preview mode — bookings are saved in this browser only until Firebase is connected.</div>
+<header class="site-header">
+  <div class="container">
+    <a href="index.html" class="brand" aria-label="Beauty Plug by Tivetonkhe — home">
+      <span class="brand-mark" aria-hidden="true">Bp</span>
+      <span class="brand-text">Beauty Plug<small>by Tivetonkhe</small></span>
+    </a>
+    <button class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="siteNav">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="nav" id="siteNav">
+      <a href="index.html" data-nav="home">Home</a>
+      <a href="services.html" data-nav="services">Lashes &amp; prices</a>
+      <a href="about.html" data-nav="about">About Tive</a>
+      <a href="booking.html" class="btn btn-primary btn-sm" data-nav="booking">Book now</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container admin-wrap">
+  <div id="loginView" class="hidden">
+    <div class="login-card">
+      <span class="eyebrow">Welcome back, Tive</span>
+      <h1 style="font-size:2.2rem">Dashboard login</h1>
+      <form id="loginForm">
+        <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username"></div>
+        <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+        <p class="form-error" id="loginError"></p>
+        <button class="btn btn-primary" style="width:100%">Log in</button>
+        <p class="muted small" id="loginHint" style="margin-top:1rem"></p>
+      </form>
+    </div>
+  </div>
+
+  <div id="dashView" class="hidden">
+    <div class="admin-top">
+      <div><span class="eyebrow">Beauty Plug</span><h1>Tive's dashboard</h1></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost btn-sm" id="refreshBtn">Refresh</button>
+        <button class="btn btn-ghost btn-sm" id="resetBtn" hidden>Clear preview data</button>
+        <button class="btn btn-primary btn-sm" id="logoutBtn">Log out</button>
+      </div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="requests" role="tab">Requests <span class="count hidden" id="reqCount"></span></button>
+      <button class="tab" data-tab="upcoming" role="tab">Upcoming</button>
+      <button class="tab" data-tab="money" role="tab">Money</button>
+      <button class="tab" data-tab="past" role="tab">Past</button>
+      <button class="tab" data-tab="timeoff" role="tab">Time off</button>
+    </div>
+
+    <section data-panel="requests">
+      <div id="reqList" class="req-list"></div>
+      <h3 style="margin-top:2rem" id="movedHead" class="hidden">Waiting for the client to agree to a new time</h3>
+      <div id="movedList" class="req-list"></div>
+    </section>
+
+    <section data-panel="upcoming" class="hidden"><div id="upList"></div></section>
+
+    <section data-panel="money" class="hidden">
+      <div class="period">
+        <div class="chips" style="margin:0" id="periodChips">
+          <button class="chip selected" data-p="week">This week</button>
+          <button class="chip" data-p="month">This month</button>
+          <button class="chip" data-p="year">This year</button>
+        </div>
+        <div class="nav-arrows">
+          <button class="round-btn" id="perPrev" aria-label="Previous period">&larr;</button>
+          <span class="label" id="perLabel"></span>
+          <button class="round-btn" id="perNext" aria-label="Next period">&rarr;</button>
+        </div>
+      </div>
+      <p class="muted small hidden" id="sampleNote">Preview mode: the history below is sample data so you can see how this page works. It disappears once Firebase is connected.</p>
+      <div class="stats" id="stats"></div>
+      <div class="panel">
+        <h3 id="chartTitle">Takings</h3>
+        <div class="chart" id="chart"></div>
+        <div class="chart-labels" id="chartLabels"></div>
+        <div class="legend"><span><i></i>Earned</span><span><i class="future"></i>Booked, still to come</span></div>
+      </div>
+      <div class="two-col">
+        <div class="panel"><h3>By set</h3><div class="bars-list" id="bySet"></div></div>
+        <div class="panel"><h3>By style</h3><div class="bars-list" id="byStyle"></div>
+          <h3 style="margin-top:1.4rem">Lost income</h3><div id="lost" class="muted"></div></div>
+      </div>
+    </section>
+
+    <section data-panel="past" class="hidden">
+      <p class="muted">Past appointments count as earned automatically. Mark a no-show, or change the amount if the client paid something different (for example a removal added on the day).</p>
+      <div id="pastList"></div>
+    </section>
+
+    <section data-panel="timeoff" class="hidden">
+      <div class="panel">
+        <h3>School run slot (13:00)</h3>
+        <p class="muted" style="margin-top:-.3rem">13:00 is closed every day for the school run. On days you're free, open it here so clients can book it.</p>
+        <form id="openForm" class="form-grid">
+          <div class="field"><label for="openDate">Date</label><input type="date" id="openDate" required></div>
+          <div class="field"><label for="openTime">Time</label><select id="openTime"></select></div>
+          <div class="field"><button class="btn btn-rose" style="width:100%">Open this slot</button></div>
+        </form>
+        <div id="openedList" class="req-list"></div>
+      </div>
+      <div class="panel">
+        <h3>Block off time</h3>
+        <form id="blockForm" class="form-grid">
+          <div class="field"><label for="blockDate">Date</label><input type="date" id="blockDate" required></div>
+          <div class="field"><label for="blockTime">Time</label><select id="blockTime"></select></div>
+          <div class="field"><label for="blockReason">Reason (only you see this)</label><input id="blockReason" placeholder="e.g. family event"></div>
+          <div class="field"><button class="btn btn-primary" style="width:100%">Block</button></div>
+        </form>
+        <p class="muted small" style="margin:0">Booked slots aren't touched — cancel or move those from Upcoming first.</p>
+      </div>
+      <div id="blockList" class="req-list"></div>
+    </section>
+  </div>
+</main>
+<div id="modalRoot"></div>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand"><span class="brand-mark" aria-hidden="true">Bp</span><span>Beauty Plug by Tivetonkhe</span></div>
+        <p>Classic, hybrid and volume lash extensions, with cat-eye styling — by lash tech Tivetonkhe Nyembe.</p>
+      </div>
+      <div>
+        <h4>Explore</h4>
+        <p><a href="services.html">Lashes &amp; prices</a></p>
+        <p><a href="about.html">About Tive</a></p>
+        <p><a href="booking.html">Book an appointment</a></p>
+      </div>
+      <div>
+        <h4>Find us</h4>
+        <p>1422 Emagadeni<br>(Ignationz Carwash &amp; Shisanyama)</p>
+        <p>WhatsApp: <a href="https://wa.me/27832759684" target="_blank" rel="noopener">083 275 9684</a></p>
+        <p>Instagram: <a href="https://instagram.com/beautyplug_by_tivetonkhe" target="_blank" rel="noopener">@beautyplug_by_tivetonkhe</a></p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span id="yr">2026</span> Beauty Plug by Tivetonkhe</span>
+      <a href="admin.html">Tive's dashboard</a>
+    </div>
+  </div>
+</footer>
+<script type="module" src="js/main.js"></script>
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>
