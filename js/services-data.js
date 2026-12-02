@@ -10,7 +10,7 @@ export const SERVICE_GROUPS = [
     items: [
       { id: "classic-full", name: "Classic full set", price: 300 },
       { id: "classic-cateye", name: "Classic cat-eye", price: 350 },
-      { id: "classic-refill", name: "Classic refill", price: 150 }
+      { id: "classic-refill", name: "Classic refill", price: 200 }
     ]
   },
   {

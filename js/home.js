@@ -45,7 +45,7 @@ const rows = (items) =>
     if (e.key === "ArrowRight") step(1);
   });
 
-  // Video: pause button, respect reduced motion, keep both videos in step
+  /* Hero video removed — studio photo is used instead.
   const vids = [...document.querySelectorAll(".hero video")];
   const btn = document.getElementById("videoToggle");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -63,4 +63,5 @@ const rows = (items) =>
   };
   if (reduce) setPlaying(false);
   btn.addEventListener("click", () => setPlaying(vids[0].paused));
+  */
 }
