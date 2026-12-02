@@ -51,10 +51,11 @@ recognise.
 ---
 
 ## Settings to check (`js/config.js`)
-- Monday to Saturday. Appointment times: 08:00, 09:30, 11:00, 12:00, 14:00, 15:30, 17:00.
-- 13:00 is closed by default for the school run. Tive opens it for a specific day under
-  Dashboard → Time off → "School run slot". If a booking for an opened 13:00 is declined or
-  cancelled, the slot goes back to open.
+- Monday to Saturday. Appointment times (1 hour 30 minutes each): 08:00, 09:30, 11:00, 12:30, 14:00, 15:30, 17:00.
+- Tive can add her own appointments (+ Add appointment). A custom time, such as 10:00, also
+  holds the standard slots it overlaps, so clients can't double-book her.
+- Optional: `DEFAULT_CLOSED_TIMES` in js/config.js can list a time that stays closed unless Tive
+  opens it for a specific day (Dashboard → Time off). It's empty at the moment.
 - WhatsApp number, address, and the "arrive 10 minutes early" rule.
 - Prices are in `js/services-data.js`.
 

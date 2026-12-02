@@ -16,12 +16,13 @@ export const SALON = {
 /* Opening days: 0 = Sunday ... 6 = Saturday. Currently Monday–Saturday. */
 export const OPEN_WEEKDAYS = [1, 2, 3, 4, 5, 6];
 
-/* Appointment start times. 13:00 is listed but closed by default (below). */
-export const SLOT_TIMES = ["08:00", "09:30", "11:00", "12:00", "13:00", "14:00", "15:30", "17:00"];
+/* Appointment start times — each session is 1 hour 30 minutes. */
+export const SLOT_TIMES = ["08:00", "09:30", "11:00", "12:30", "14:00", "15:30", "17:00"];
+export const SESSION_MINUTES = 90;
 
 /* Times that are CLOSED unless Tive opens them for a specific day from her
-   dashboard (Time off tab). 13:00 = school run. */
-export const DEFAULT_CLOSED_TIMES = ["13:00"];
+   dashboard (Time off tab). Currently none. Example: ["12:30"] */
+export const DEFAULT_CLOSED_TIMES = [];
 
 /* How many days ahead clients can see at once (one "page" of the calendar). */
 export const DAYS_VISIBLE = 7;

@@ -40,7 +40,10 @@ export const SERVICE_GROUPS = [
     name: "Other",
     image: null,
     blurb: "Safe removal of old extensions.",
-    items: [{ id: "removal", name: "Lash removal", price: 50 }]
+    items: [
+      { id: "removal", name: "Lash removal (lashes done by Tive)", price: 50 },
+      { id: "removal-other", name: "Lash removal (lashes done elsewhere)", price: 100 }
+    ]
   }
 ];
 

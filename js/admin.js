@@ -1,5 +1,5 @@
 import { initStore, slotId, localDate } from "./store.js";
-import { SLOT_TIMES, OPEN_WEEKDAYS, DEFAULT_CLOSED_TIMES } from "./config.js";
+import { SLOT_TIMES, OPEN_WEEKDAYS, DEFAULT_CLOSED_TIMES, SESSION_MINUTES } from "./config.js";
 import { SERVICE_GROUPS, ALL_SERVICES, serviceById, rand } from "./services-data.js";
 import { MSG, waLink, prettyDate, toIntl, isValidPhone } from "./whatsapp.js";
 
@@ -22,6 +22,7 @@ const S = { bookings: [], blocks: [], opened: [], tab: "requests", period: "week
   $("openForm").addEventListener("submit", openTime);
   $("openTime").innerHTML = DEFAULT_CLOSED_TIMES.map((t) => `<option>${t}</option>`).join("");
   $("openDate").value = localDate(new Date());
+  if (!DEFAULT_CLOSED_TIMES.length) $("openForm").closest(".panel").hidden = true;
   $("blockTime").innerHTML = `<option value="ALL">All day</option>` + SLOT_TIMES.map((t) => `<option>${t}</option>`).join("");
   $("blockDate").value = localDate(new Date());
   $("periodChips").querySelectorAll(".chip").forEach((c) =>
@@ -115,6 +116,9 @@ const isAhead = (b) => (b.status === "confirmed" || b.status === "moved") && !is
 const byId = (id) => S.bookings.find((b) => b.id === id);
 /* Freeing a normally-closed time (e.g. 13:00) puts it back to "open", since Tive had opened it. */
 const freeSlot = (date, time) => ({ kind: "slot", date, time, state: DEFAULT_CLOSED_TIMES.includes(time) ? "open" : null });
+/* A booking at a custom time also holds the standard slots it overlaps; free them all together. */
+const freeOps = (b) => [freeSlot(b.date, b.time), ...(b.holds || []).map((t) => freeSlot(b.date, t))];
+const mins = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 
 async function save(ops, okMsg) {
   try {
@@ -343,18 +347,30 @@ function addAppointment() {
         if (name.length < 2) return err("Please enter the client's name.");
         if (!isValidPhone(phone)) return err("Please enter a valid WhatsApp number, e.g. 083 123 4567.");
         if (!date || !time) return err("Please choose a date and a time.");
-        const st = (await store.getSlotStates(date, date))[slotId(date, time)];
+        const states = await store.getSlotStates(date, date);
+        const st = states[slotId(date, time)];
         if (st && st !== "open") return err("That time is already " + (st === "blocked" ? "blocked" : "booked") + ". Choose another.");
+        // A custom time (not one of the standard slots) must not overlap a 1h30 session,
+        // and it takes the standard slots it overlaps so clients can't book on top of it.
+        let holds = [];
+        if (!SLOT_TIMES.includes(time)) {
+          holds = SLOT_TIMES.filter((t) => Math.abs(mins(t) - mins(time)) < SESSION_MINUTES);
+          const clash = holds.find((t) => states[slotId(date, t)] && states[slotId(date, t)] !== "open");
+          if (clash) return err(`${time} overlaps the ${clash} appointment (sessions are 1 hr 30 min). Choose another time.`);
+          const other = S.bookings.find((x) => x.date === date && ACTIVE.includes(x.status) && !SLOT_TIMES.includes(x.time) && Math.abs(mins(x.time) - mins(time)) < SESSION_MINUTES);
+          if (other) return err(`${time} overlaps ${other.name}'s appointment at ${other.time}. Choose another time.`);
+        }
         const b = {
           name, phone: toIntl(phone), phoneDisplay: phone, serviceId: svc.id, serviceName: svc.name, group: svc.group,
           price: svc.price, date, time, notes: q("#aNotes").value.trim().slice(0, 500),
-          status: "confirmed", addedBy: "tive", createdAt: Date.now(), confirmedAt: Date.now()
+          status: "confirmed", addedBy: "tive", createdAt: Date.now(), confirmedAt: Date.now(), holds
         };
         const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         closeModal();
         const ok = await save([
           { kind: "booking", id, data: b },
-          { kind: "slot", date, time, state: "taken" }
+          { kind: "slot", date, time, state: "taken" },
+          ...holds.map((t) => ({ kind: "slot", date, time: t, state: "taken" }))
         ], "Appointment added.");
         if (ok) {
           showTab(isPast(b) ? "past" : "upcoming");
@@ -385,7 +401,7 @@ const ACTIONS = {
         closeModal();
         const ok = await save([
           { kind: "booking", id: b.id, data: { status: "declined", declinedAt: Date.now() } },
-          freeSlot(b.date, b.time)
+          ...freeOps(b)
         ], "Request declined.");
         if (ok) waModal("Let " + b.name + " know", b.phone, MSG.declined(b));
       }));
@@ -407,7 +423,7 @@ const ACTIONS = {
           closeModal();
           const ok = await save([
             { kind: "booking", id: b.id, data: { status: "cancelled", cancelReason: reason, cancelledAt: Date.now() } },
-            freeSlot(b.date, b.time)
+            ...freeOps(b)
           ], "Appointment cancelled.");
           if (ok) waModal("Let " + b.name + " know", b.phone, MSG.cancelled(b, reason));
         });
@@ -457,8 +473,8 @@ const ACTIONS = {
           const ok = await save([
             { kind: "booking", id: b.id, data: {
               status: "moved", date: pick.date, time: pick.time,
-              prevDate: b.date, prevTime: b.time, moveReason: reason, movedAt: Date.now() } },
-            freeSlot(b.date, b.time),
+              prevDate: b.date, prevTime: b.time, moveReason: reason, movedAt: Date.now(), holds: [] } },
+            ...freeOps(b),
             { kind: "slot", date: pick.date, time: pick.time, state: "taken" }
           ], "New slot held. Waiting for the client to agree.");
           if (ok) {
