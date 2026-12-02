@@ -41,6 +41,7 @@ async function boot() {
   $("loginHint").textContent = store.adminHint || "";
   $("resetBtn").hidden = store.mode !== "demo";
   store.onAuth((u) => {
+    S.user = u ? u.email : "";
     $("loginView").classList.toggle("hidden", !!u);
     $("dashView").classList.toggle("hidden", !u);
     if (u) load();
@@ -67,7 +68,13 @@ async function load() {
       .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   } catch (e) {
     console.error(e);
-    toast("Couldn't load bookings — check your connection.");
+    const perm = String(e.code || e.message).includes("permission");
+    $("reqList").innerHTML = `<div class="empty-state" style="text-align:left;color:var(--ink)">
+      <strong>${perm ? "Firebase refused access to the bookings." : "Couldn't load bookings."}</strong><br>
+      ${perm
+        ? "The email in the Firestore security rules must match the email you logged in with (" + esc(S.user || "") + ") exactly, in lowercase, and the rules must be published."
+        : "Check your internet connection and tap Refresh."}
+      <br><span class="muted small">Error: ${esc(e.code || e.message)}</span></div>`;
     return;
   }
   S.bookings.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));

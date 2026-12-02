@@ -67,7 +67,16 @@ async function firebaseImpl() {
       try {
         await batch.commit();
       } catch (e) {
-        if (String(e.code || e).includes("permission")) throw new Error("SLOT_TAKEN");
+        if (String(e.code || e).includes("permission")) {
+          // Either someone took the slot first, or the security rules are wrong.
+          let taken = false;
+          try {
+            const snap = await fs.getDoc(doc(db, "slots", slotId(b.date, b.time)));
+            taken = snap.exists() && snap.data().state !== "open";
+          } catch (_) {}
+          if (taken) throw new Error("SLOT_TAKEN");
+          throw new Error("RULES: " + (e.code || e.message));
+        }
         throw e;
       }
       return id;

@@ -251,7 +251,7 @@ textarea { min-height: 96px; resize: vertical; }
 .done-card dd { margin: 0; font-weight: 500; }
 .done-card .btn-row { justify-content: center; }
 .notice { background: #fff6f8; border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.2rem; text-align: left; font-size: 0.95rem; margin: 1.2rem 0; }
-.hidden { display: none !important; }
+.hidden, [hidden] { display: none !important; }
 
 /* ---------- Admin ---------- */
 .admin-wrap { padding-block: 2rem 4rem; }

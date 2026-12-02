@@ -221,6 +221,8 @@ async function submit() {
       $("formError").textContent = "Sorry — someone has just taken that time. Please choose another slot.";
       state.time = null;
       await loadPage(false);
+    } else if (String(e.message).startsWith("RULES")) {
+      $("formError").textContent = "Bookings are being set up right now and couldn't be saved. Please WhatsApp Tive on " + SALON.phoneDisplay + " to book.";
     } else {
       $("formError").textContent = "Something went wrong sending your booking. Please try again, or WhatsApp Tive on " + SALON.phoneDisplay + ".";
     }
